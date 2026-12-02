@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -15,14 +16,17 @@ import {
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { AppDataProvider } from '@/lib/app-data';
 import { isFirebaseConfigured } from '@/lib/firebase';
+import { IntroProvider, useIntro } from '@/lib/intro';
 import { T } from '@/components/ui';
-import { colors } from '@/theme';
+import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootStack() {
+  const { colors } = useTheme();
   const { ready, user, profile, profileLoaded } = useAuth();
-  const loading = !ready || (user && !profileLoaded);
+  const intro = useIntro();
+  const loading = !ready || (user && !profileLoaded) || !intro.loaded;
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
@@ -35,25 +39,34 @@ function RootStack() {
 
   return (
     <AppDataProvider>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="giris" />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn && !onboarded}>
-        <Stack.Screen name="yetenekler" />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn && onboarded}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="gorev/[id]" />
-        <Stack.Screen name="yonetim" />
-        <Stack.Screen name="gorev-ac" />
-      </Stack.Protected>
-    </Stack>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Protected guard={!signedIn && !intro.seen}>
+          <Stack.Screen name="tanitim" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn && intro.seen}>
+          <Stack.Screen name="giris" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !onboarded}>
+          <Stack.Screen name="yetenekler" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && onboarded}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="gorev/[id]" />
+          <Stack.Screen name="kurum/[slug]" />
+          <Stack.Screen name="kurumlar" />
+          <Stack.Screen name="bildirimler" />
+          <Stack.Screen name="belge" />
+          <Stack.Screen name="paylas" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="yonetim" />
+          <Stack.Screen name="gorev-ac" />
+        </Stack.Protected>
+      </Stack>
     </AppDataProvider>
   );
 }
 
 function SetupNeeded() {
+  const { colors } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 }}>
       <T w="extrabold" size={20}>
@@ -63,6 +76,28 @@ function SetupNeeded() {
         .env dosyasını (yerelde) ya da Vercel / EAS ortam değişkenlerini README'deki gibi doldurun.
       </T>
     </View>
+  );
+}
+
+function Themed() {
+  const { colors, scheme } = useTheme();
+  // Klavye açılırken ve ekran geçişlerinde görünen kök arka plan da temaya uysun.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+  }, [colors.bg]);
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {isFirebaseConfigured ? (
+        <AuthProvider>
+          <IntroProvider>
+            <RootStack />
+          </IntroProvider>
+        </AuthProvider>
+      ) : (
+        <SetupNeeded />
+      )}
+    </>
   );
 }
 
@@ -78,14 +113,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {isFirebaseConfigured ? (
-        <AuthProvider>
-          <RootStack />
-        </AuthProvider>
-      ) : (
-        <SetupNeeded />
-      )}
+      <ThemeProvider>
+        <Themed />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

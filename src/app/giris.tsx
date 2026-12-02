@@ -9,7 +9,7 @@ import {
 import { auth } from '@/lib/firebase';
 import { createProfile } from '@/lib/data';
 import { Button, Field, Screen, Squiggle, T } from '@/components/ui';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 import { useLayout } from '@/lib/use-layout';
 
 const errorText = (code: string) =>
@@ -25,6 +25,7 @@ const errorText = (code: string) =>
   })[code] ?? 'Bir şeyler ters gitti. Tekrar dener misin?';
 
 export default function Giris() {
+  const colors = useColors();
   const [mode, setMode] = useState<'login' | 'register'>('register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -94,7 +95,7 @@ export default function Giris() {
             onSubmitEditing={submit}
           />
           {message ? (
-            <T w="semibold" size={13} color={message.ok ? '#1F7A3A' : colors.redDark} accessibilityLiveRegion="polite">
+            <T w="semibold" size={13} color={message.ok ? colors.success : colors.redDark} accessibilityLiveRegion="polite">
               {message.text}
             </T>
           ) : null}

@@ -8,7 +8,7 @@ import { categoryLabel, type Task } from '@/lib/types';
 import { useLayout } from '@/lib/use-layout';
 import { Icon, type IconName } from '@/components/Icon';
 import { Avatar, Card, Chip, Grid, HexBadge, Pill, Screen, Squiggle, T } from '@/components/ui';
-import { colors, radius } from '@/theme';
+import { radius, StaticTheme, useColors } from '@/theme';
 
 /**
  * Önizleme: uygulama App Store'da yayına girdiğinde nasıl görüneceğini gösterir
@@ -33,6 +33,7 @@ const SECTIONS: { id: Section; label: string }[] = [
 ];
 
 export default function Onizleme() {
+  const colors = useColors();
   const { isDesktop } = useLayout();
   const { profile } = useAuth();
   const { tasks } = useAppData();
@@ -81,6 +82,7 @@ export default function Onizleme() {
 type SampleTask = Pick<Task, 'title' | 'org' | 'minutes' | 'category'>;
 
 function StoreSection({ sample, isDesktop, version }: { sample: SampleTask[]; isDesktop: boolean; version: string }) {
+  const colors = useColors();
   const shots: { caption: string; screen: ReactNode }[] = [
     { caption: 'Yeteneğine uygun\ngörevi bul', screen: <MiniHome task={sample[0]} /> },
     { caption: '15 dakikada\nbir hayata dokun', screen: <MiniTasks tasks={sample} /> },
@@ -168,7 +170,12 @@ function StoreSection({ sample, isDesktop, version }: { sample: SampleTask[]; is
               Sürüm {version}
             </T>
           </View>
-          {['İlk sürüm: yetenek eşleştirme ve mikro görevler', 'Etki takibi, rozetler ve sıralama', 'Profil fotoğrafı ekleme'].map((x) => (
+          {[
+            'Yetenek eşleştirme, 12 alanda 40+ mikro görev ve kurum sayfaları',
+            'Etki takibi, gönüllülük saati, rozetler ve sıralama',
+            'Gönüllülük belgesi (PDF) ve hikâye paylaşım kartı',
+            'Kaydetme, takvime ekleme, uygulama içi bildirimler ve koyu mod',
+          ].map((x) => (
             <View key={x} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Icon name="check" size={16} color={colors.red} strokeWidth={2.4} />
               <T size={14} color={colors.text}>
@@ -215,6 +222,7 @@ function StoreSection({ sample, isDesktop, version }: { sample: SampleTask[]; is
 }
 
 function StoreShot({ caption, children }: { caption: string; children: ReactNode }) {
+  const colors = useColors();
   return (
     <View style={{ width: 196, height: 410, borderRadius: 26, backgroundColor: colors.red, padding: 12, paddingTop: 18, gap: 12, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', right: -60, top: -50, width: 170, height: 170, borderRadius: 85, borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' }} />
@@ -228,10 +236,21 @@ function StoreShot({ caption, children }: { caption: string; children: ReactNode
 
 function PhoneFrame({ children, width = 172, height = 330 }: { children: ReactNode; width?: number; height?: number }) {
   return (
-    <View style={{ width, height, alignSelf: 'center', borderRadius: 28, backgroundColor: colors.ink, padding: 5 }}>
+    <StaticTheme scheme="light">
+      <PhoneBody width={width} height={height}>
+        {children}
+      </PhoneBody>
+    </StaticTheme>
+  );
+}
+
+function PhoneBody({ children, width, height }: { children: ReactNode; width: number; height: number }) {
+  const colors = useColors();
+  return (
+    <View style={{ width, height, alignSelf: 'center', borderRadius: 28, backgroundColor: '#16161A', padding: 5 }}>
       <View style={{ flex: 1, borderRadius: 23, backgroundColor: colors.bg, overflow: 'hidden' }}>
         <View style={{ height: 22, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 52, height: 14, borderRadius: 8, backgroundColor: colors.ink }} />
+          <View style={{ width: 52, height: 14, borderRadius: 8, backgroundColor: '#16161A' }} />
         </View>
         <View style={{ flex: 1, paddingHorizontal: 9, gap: 7 }}>{children}</View>
         <MiniTabBar />
@@ -241,6 +260,7 @@ function PhoneFrame({ children, width = 172, height = 330 }: { children: ReactNo
 }
 
 function MiniTabBar() {
+  const colors = useColors();
   const items: IconName[] = ['home', 'tasks', 'heart', 'user'];
   return (
     <View style={{ height: 30, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -252,6 +272,7 @@ function MiniTabBar() {
 }
 
 function MiniHome({ task }: { task?: SampleTask }) {
+  const colors = useColors();
   return (
     <>
       <T w="extrabold" size={11} style={{ lineHeight: 13 }}>
@@ -297,6 +318,7 @@ function MiniHome({ task }: { task?: SampleTask }) {
 }
 
 function MiniTasks({ tasks }: { tasks: SampleTask[] }) {
+  const colors = useColors();
   return (
     <>
       <T w="extrabold" size={12}>
@@ -331,6 +353,7 @@ function MiniTasks({ tasks }: { tasks: SampleTask[] }) {
 }
 
 function MiniImpact() {
+  const colors = useColors();
   return (
     <>
       <T w="extrabold" size={12}>
@@ -366,6 +389,7 @@ function MiniImpact() {
 }
 
 function MiniRing({ size, progress, label }: { size: number; progress: number; label?: string }) {
+  const colors = useColors();
   const r = 50;
   const c = 2 * Math.PI * r;
   return (
@@ -397,6 +421,7 @@ function MiniRing({ size, progress, label }: { size: number; progress: number; l
 /* ---------------- Ana ekran ve bildirim ---------------- */
 
 function HomeSection({ sample, isDesktop, name, photo }: { sample: SampleTask[]; isDesktop: boolean; name: string; photo?: string }) {
+  const colors = useColors();
   const first = name.split(' ')[0];
   return (
     <Grid columns={isDesktop ? 2 : 1} gap={20}>
@@ -404,7 +429,7 @@ function HomeSection({ sample, isDesktop, name, photo }: { sample: SampleTask[];
         <T w="extrabold" size={16}>
           Ana ekranda
         </T>
-        <View style={{ width: 250, height: 470, borderRadius: 40, backgroundColor: colors.ink, padding: 7 }}>
+        <View style={{ width: 250, height: 470, borderRadius: 40, backgroundColor: '#16161A', padding: 7 }}>
           <View style={{ flex: 1, borderRadius: 34, overflow: 'hidden', backgroundColor: '#3A0D14', paddingHorizontal: 18, paddingTop: 16 }}>
             <View style={{ position: 'absolute', left: -80, top: 60, width: 260, height: 260, borderRadius: 130, backgroundColor: colors.red, opacity: 0.55 }} />
             <View style={{ position: 'absolute', right: -90, bottom: -40, width: 240, height: 240, borderRadius: 120, backgroundColor: '#7A1220', opacity: 0.8 }} />
@@ -510,6 +535,7 @@ function HomeSection({ sample, isDesktop, name, photo }: { sample: SampleTask[];
 /* ---------------- Yayına geçiş ---------------- */
 
 function LaunchSection({ isDesktop }: { isDesktop: boolean }) {
+  const colors = useColors();
   const steps = [
     { title: 'Geliştirme', text: "Xcode ile iPhone'a kablolu kurulum, test verisiyle deneme.", state: 'now' },
     { title: 'TestFlight beta', text: 'Kulüp üyeleri ve birkaç dernekle kapalı test, geri bildirim toplama.', state: 'next' },
@@ -521,7 +547,7 @@ function LaunchSection({ isDesktop }: { isDesktop: boolean }) {
     ['Kurulum', 'Xcode ile, sadece geliştiricinin telefonuna', "App Store'dan herkes indirebilir"],
     ['Görevler', 'Örnek (test) görevler', 'Gerçek derneklerin yayınladığı görevler'],
     ['Kullanıcılar', 'Geliştirici ve birkaç test hesabı', 'Türkiye genelinde genç gönüllüler'],
-    ['Bildirimler', 'Kapalı', 'Yeni görev ve onay bildirimleri'],
+    ['Bildirimler', 'Uygulama içinde (zil simgesi)', 'Telefona anlık (push) bildirim'],
     ['Güncellemeler', 'Her seferinde yeniden derleme', 'Otomatik mağaza güncellemesi'],
     ['Süre sınırı', 'Ücretsiz hesapla 7 günde bir yenileme', 'Süresiz'],
   ];
@@ -542,7 +568,7 @@ function LaunchSection({ isDesktop }: { isDesktop: boolean }) {
                     width: 30,
                     height: 30,
                     borderRadius: 15,
-                    backgroundColor: now ? colors.red : colors.white,
+                    backgroundColor: now ? colors.red : colors.card,
                     borderWidth: now ? 0 : 2,
                     borderColor: colors.borderStrong,
                     alignItems: 'center',
@@ -572,7 +598,7 @@ function LaunchSection({ isDesktop }: { isDesktop: boolean }) {
       </Card>
 
       <Card style={{ gap: 0, padding: 0, overflow: 'hidden' }}>
-        <View style={{ flexDirection: 'row', backgroundColor: colors.ink, paddingVertical: 12, paddingHorizontal: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', backgroundColor: colors.inverse, paddingVertical: 12, paddingHorizontal: 16, gap: 10 }}>
           <T w="bold" size={12} color={colors.white} style={{ flex: isDesktop ? 0.8 : 0.9 }}>
             {' '}
           </T>

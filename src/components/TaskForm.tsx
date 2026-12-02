@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { TaskInput } from '@/lib/data';
+import { taskTime } from '@/lib/dates';
 import { CATEGORIES, CAUSES, type Category, type Cause, type TaskMode } from '@/lib/types';
 import { Button, Card, Chip, Field, T } from './ui';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 interface Props {
   title: string;
@@ -16,6 +17,7 @@ interface Props {
 
 /** Yeni görev formu: kurum paneli ve gönüllülerin görev açma ekranı ortak kullanır. */
 export function TaskForm({ title: heading, submitLabel, successText, defaultOrg, onSubmit }: Props) {
+  const colors = useColors();
   const [title, setTitle] = useState('');
   const [org, setOrg] = useState('');
   const [city, setCity] = useState('');
@@ -28,6 +30,8 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
   const [impactText, setImpactText] = useState('');
   const [impactCount, setImpactCount] = useState('');
   const [steps, setSteps] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [capacity, setCapacity] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -38,7 +42,22 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
   const orgName = org.trim() || defaultOrg?.trim() || '';
   const mins = parseInt(minutes, 10);
   const people = parseInt(impactCount, 10);
+  // "20.12.2026" → "2026-12-20"
+  const dm = deadline.trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+  const deadlineIso = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : '';
+  const deadlineOk = !deadline.trim() || (!!dm && +dm[2] >= 1 && +dm[2] <= 12 && +dm[1] >= 1 && +dm[1] <= 31);
+  const cap = parseInt(capacity, 10);
+  const capOk = !capacity.trim() || (cap > 0 && cap <= 1000);
+  // Yerinde görevin serbest tarih metninden takvim için başlangıç zamanı çıkar.
+  const parsed = mode === 'yerinde' && when.trim() ? taskTime({ mode: 'yerinde', when: when.trim(), minutes: mins || 60 } as never) : null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const startsAt =
+    parsed && !parsed.recurring
+      ? `${parsed.start.getFullYear()}-${pad(parsed.start.getMonth() + 1)}-${pad(parsed.start.getDate())}T${pad(parsed.start.getHours())}:${pad(parsed.start.getMinutes())}`
+      : '';
   const valid =
+    deadlineOk &&
+    capOk &&
     title.trim().length >= 5 &&
     orgName &&
     impactText.trim() &&
@@ -60,6 +79,9 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
         category,
         mode,
         ...(mode === 'yerinde' ? { place: place.trim(), when: when.trim() } : {}),
+        ...(startsAt ? { startsAt } : {}),
+        ...(deadlineIso ? { deadline: deadlineIso } : {}),
+        ...(capacity.trim() ? { capacity: cap } : {}),
         cause,
         minutes: mins,
         impactText: impactText.trim(),
@@ -72,6 +94,8 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
       setSteps('');
       setPlace('');
       setWhen('');
+      setDeadline('');
+      setCapacity('');
       setMsg(successText);
     } catch {
       setMsg('Kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
@@ -104,7 +128,22 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
       {mode === 'yerinde' ? (
         <>
           <Field label="Adres / buluşma noktası" value={place} onChangeText={setPlace} maxLength={120} placeholder="Örn. Kadıköy Belediyesi önü" />
-          <Field label="Tarih ve saat" value={when} onChangeText={setWhen} maxLength={60} placeholder="Örn. 16 Kasım Cmt, 10:00–13:00" />
+          <Field
+            label="Tarih ve saat"
+            value={when}
+            onChangeText={setWhen}
+            maxLength={60}
+            placeholder="Örn. 19 Aralık Cumartesi, 10:00–13:00"
+            hint={
+              when.trim()
+                ? parsed
+                  ? parsed.recurring
+                    ? 'Her hafta tekrarlanan etkinlik olarak gösterilecek.'
+                    : `Takvimde: ${parsed.start.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })} ${pad(parsed.start.getHours())}:${pad(parsed.start.getMinutes())}`
+                  : 'Tarihi anlayamadık; "19 Aralık, 10:00" ya da "Her Cumartesi 14:00" gibi yaz.'
+                : undefined
+            }
+          />
         </>
       ) : null}
       <T w="semibold" size={13} color={colors.text}>
@@ -127,6 +166,22 @@ export function TaskForm({ title: heading, submitLabel, successText, defaultOrg,
       <Field label="Etki cümlesi" value={impactText} onChangeText={setImpactText} maxLength={200} placeholder="Örn. 60 hayvan daha hızlı yuva bulacak" />
       <Field label="Beklenen kişi sayısı" value={impactCount} onChangeText={setImpactCount} keyboardType="number-pad" />
       <Field label="Adımlar (her satıra bir adım)" value={steps} onChangeText={setSteps} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Son başvuru (isteğe bağlı)"
+            value={deadline}
+            onChangeText={setDeadline}
+            placeholder="GG.AA.YYYY"
+            keyboardType="numbers-and-punctuation"
+            maxLength={10}
+            hint={deadlineOk ? undefined : 'Örn. 20.12.2026'}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Kaç gönüllü? (isteğe bağlı)" value={capacity} onChangeText={setCapacity} keyboardType="number-pad" maxLength={4} hint={capOk ? undefined : '1–1000 arası'} />
+        </View>
+      </View>
       <Button label={submitLabel} icon="plus" disabled={!valid} loading={busy} onPress={save} />
       {msg ? (
         <T w="semibold" size={13} color={colors.muted} accessibilityLiveRegion="polite">

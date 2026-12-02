@@ -1,15 +1,18 @@
 import { Pressable, View } from 'react-native';
 import { Tabs } from 'expo-router/js-tabs';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { Avatar, T } from '@/components/ui';
+import { useAppData } from '@/lib/app-data';
+import type { Palette } from '@/theme';
 import { useAuth } from '@/lib/auth-context';
 import { useLayout } from '@/lib/use-layout';
-import { colors, fonts, radius } from '@/theme';
+import { fonts, radius, useColors } from '@/theme';
 
 const ICONS: Record<string, IconName> = { index: 'home', gorevler: 'tasks', etki: 'heart', profil: 'user', onizleme: 'eye' };
 
-const tab = (title: string, icon: IconName) => ({
+const tab = (colors: Palette, title: string, icon: IconName) => ({
   title,
   tabBarIcon: ({ focused }: { focused: boolean }) => (
     <Icon name={icon} size={22} color={focused ? colors.red : colors.muted} filled={focused && icon !== 'tasks' && icon !== 'eye'} strokeWidth={focused ? 2.1 : 1.8} />
@@ -24,14 +27,16 @@ type SidebarProps = {
 
 /** Web: bilgisayarda alt sekme çubuğu yerine soldaki gezinme menüsü. */
 function Sidebar({ state, descriptors, navigateToTab }: SidebarProps) {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
+  const { unreadCount } = useAppData();
   return (
     <View
       accessibilityRole="navigation"
       style={{
         width: 248,
-        backgroundColor: colors.white,
+        backgroundColor: colors.card,
         borderRightWidth: 1,
         borderRightColor: colors.border,
         paddingTop: insets.top + 28,
@@ -83,6 +88,43 @@ function Sidebar({ state, descriptors, navigateToTab }: SidebarProps) {
         })}
       </View>
 
+      <View style={{ gap: 4, marginTop: -12 }}>
+        {(
+          [
+            ['/bildirimler', 'Bildirimler', 'bell', unreadCount],
+            ['/kurumlar', 'Kurumlar', 'building', 0],
+            ['/belge', 'Gönüllülük belgesi', 'award', 0],
+          ] as const
+        ).map(([href, label, icon, badge]) => (
+          <Pressable
+            key={href}
+            accessibilityRole="link"
+            onPress={() => router.push(href)}
+            style={(s) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              height: 42,
+              paddingHorizontal: 14,
+              borderRadius: radius.sm,
+              backgroundColor: (s as { hovered?: boolean }).hovered ? colors.bg : 'transparent',
+            })}
+          >
+            <Icon name={icon} size={19} color={colors.muted} strokeWidth={1.9} />
+            <T w="semibold" size={14} color={colors.text} style={{ flex: 1 }}>
+              {label}
+            </T>
+            {badge ? (
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
+                <T w="extrabold" size={11} color={colors.white}>
+                  {badge > 9 ? '9+' : badge}
+                </T>
+              </View>
+            ) : null}
+          </Pressable>
+        ))}
+      </View>
+
       <View style={{ flex: 1 }} />
 
       {profile ? (
@@ -103,6 +145,7 @@ function Sidebar({ state, descriptors, navigateToTab }: SidebarProps) {
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { isDesktop } = useLayout();
   return (
     <Tabs
@@ -113,15 +156,15 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.red,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11 },
-        tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Ana Sayfa', 'home')} />
-      <Tabs.Screen name="gorevler" options={tab('Görevler', 'tasks')} />
-      <Tabs.Screen name="etki" options={tab('Etkim', 'heart')} />
-      <Tabs.Screen name="profil" options={tab('Profil', 'user')} />
-      <Tabs.Screen name="onizleme" options={tab('Önizleme', 'eye')} />
+      <Tabs.Screen name="index" options={tab(colors, 'Ana Sayfa', 'home')} />
+      <Tabs.Screen name="gorevler" options={tab(colors, 'Görevler', 'tasks')} />
+      <Tabs.Screen name="etki" options={tab(colors, 'Etkim', 'heart')} />
+      <Tabs.Screen name="profil" options={tab(colors, 'Profil', 'user')} />
+      <Tabs.Screen name="onizleme" options={tab(colors, 'Önizleme', 'eye')} />
     </Tabs>
   );
 }

@@ -4,7 +4,9 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'home' | 'tasks' | 'heart' | 'user' | 'bell' | 'arrow' | 'back' | 'clock' | 'laptop' | 'search'
   | 'pen' | 'code' | 'camera' | 'chat' | 'star' | 'leaf' | 'bolt' | 'check' | 'share' | 'link' | 'logout' | 'shield' | 'plus'
-  | 'book' | 'medkit' | 'users' | 'pin' | 'music' | 'briefcase' | 'globe' | 'eye';
+  | 'book' | 'medkit' | 'users' | 'pin' | 'music' | 'briefcase' | 'globe' | 'eye'
+  | 'bookmark' | 'calendar' | 'download' | 'moon' | 'sun' | 'monitor' | 'trophy' | 'building' | 'award' | 'chevron' | 'close'
+  | 'eyeOff' | 'map' | 'external' | 'sparkle' | 'filter';
 
 interface Props {
   name: IconName;
@@ -118,6 +120,42 @@ export function Icon({ name, size = 22, color, filled = false, strokeWidth = 1.9
           <Circle {...(filled ? f : s)} cx={12} cy={12} r={3.2} />
         </>
       )}
+      {name === 'bookmark' && <Path {...f} d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z" />}
+      {name === 'calendar' && (
+        <>
+          <Rect {...s} x={3} y={4.5} width={18} height={16.5} rx={3} />
+          <Path {...s} d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+        </>
+      )}
+      {name === 'download' && <Path {...s} d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />}
+      {name === 'moon' && <Path {...f} d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />}
+      {name === 'sun' && (
+        <>
+          <Circle {...f} cx={12} cy={12} r={4} />
+          <Path {...s} d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+      )}
+      {name === 'monitor' && (
+        <>
+          <Rect {...s} x={6} y={2} width={12} height={20} rx={3} />
+          <Path {...s} d="M11 18.5h2" />
+        </>
+      )}
+      {name === 'trophy' && <Path {...s} d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />}
+      {name === 'building' && <Path {...s} d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4" />}
+      {name === 'award' && (
+        <>
+          <Circle {...s} cx={12} cy={9} r={6} />
+          <Path {...s} d="M8.5 13.9L7 22l5-3 5 3-1.5-8.1" />
+        </>
+      )}
+      {name === 'chevron' && <Path {...s} d="M9 6l6 6-6 6" />}
+      {name === 'close' && <Path {...s} d="M6 6l12 12M18 6L6 18" />}
+      {name === 'eyeOff' && <Path {...s} d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10.5 7 10.5 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 1.5 12S5.5 19 12 19a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" />}
+      {name === 'map' && <Path {...s} d="M9 4L3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" />}
+      {name === 'external' && <Path {...s} d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />}
+      {name === 'sparkle' && <Path {...f} d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z" />}
+      {name === 'filter' && <Path {...s} d="M4 6h16M7 12h10M10 18h4" />}
     </Svg>
   );
 }

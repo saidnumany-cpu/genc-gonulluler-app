@@ -3,15 +3,18 @@ import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/lib/auth-context';
 import { useAppData } from '@/lib/app-data';
-import { addTask, approveClaim, publishTask, rejectClaim, rejectTask, seedTasks, usePendingClaims, usePendingTasks } from '@/lib/data';
+import { addTask, approveClaim, closeTask, publishTask, rejectClaim, rejectTask, seedTasks, usePendingClaims, usePendingTasks } from '@/lib/data';
+import { isExpired } from '@/lib/dates';
+import { SEED_TASKS } from '@/lib/seed';
 import { formatNumber } from '@/lib/impact';
 import { categoryLabel, type Claim, type Task } from '@/lib/types';
 import { Icon } from '@/components/Icon';
 import { TaskForm } from '@/components/TaskForm';
-import { Button, Card, Empty, Field, Pill, Screen, T } from '@/components/ui';
-import { colors } from '@/theme';
+import { BackButton, Button, Card, Empty, Field, Pill, Screen, T } from '@/components/ui';
+import { useColors } from '@/theme';
 
 function PendingCard({ claim, defaultImpact }: { claim: Claim; defaultImpact: number }) {
+  const colors = useColors();
   const [impact, setImpact] = useState(String(defaultImpact));
   const [story, setStory] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,6 +75,7 @@ function PendingCard({ claim, defaultImpact }: { claim: Claim; defaultImpact: nu
 }
 
 function PendingTaskCard({ task }: { task: Task }) {
+  const colors = useColors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -123,12 +127,31 @@ function PendingTaskCard({ task }: { task: Task }) {
 }
 
 export default function Yonetim() {
+  const colors = useColors();
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const pending = usePendingClaims(isAdmin);
   const pendingTasks = usePendingTasks(isAdmin);
   const { tasks } = useAppData();
   const [seeding, setSeeding] = useState(false);
+  const [seedMsg, setSeedMsg] = useState('');
+  const expired = tasks.filter((t) => isExpired(t));
+  const live = tasks.filter((t) => !isExpired(t));
+  const missing = SEED_TASKS.filter((st) => !live.some((t) => t.title.trim().toLocaleLowerCase('tr-TR') === st.title.trim().toLocaleLowerCase('tr-TR'))).length;
+
+  async function refreshSamples() {
+    setSeeding(true);
+    setSeedMsg('');
+    try {
+      await Promise.all(expired.map((t) => closeTask(t.id)));
+      const added = await seedTasks(live.map((t) => t.title));
+      setSeedMsg(`${expired.length} süresi geçen görev kapatıldı, ${added} yeni görev eklendi.`);
+    } catch {
+      setSeedMsg('Güncellenemedi. Yetkini ve bağlantını kontrol et.');
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   if (!isAdmin) {
     return (
@@ -141,9 +164,7 @@ export default function Yonetim() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Geri" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="back" size={20} color={colors.ink} strokeWidth={2.2} />
-      </Pressable>
+      <BackButton fallback="/profil" />
       <View style={{ gap: 4 }}>
         <T w="semibold" size={13} color={colors.redDark}>
           Kurum paneli
@@ -152,7 +173,7 @@ export default function Yonetim() {
           Onay bekleyenler ({pending.length})
         </T>
         <T size={13} color={colors.muted}>
-          Yayında {formatNumber(tasks.length)} görev var.
+          Yayında {formatNumber(live.length)} açık görev var.
         </T>
       </View>
 
@@ -165,21 +186,27 @@ export default function Yonetim() {
 
       <TaskForm title="Yeni görev ekle" submitLabel="Yayınla" successText="Görev yayınlandı." onSubmit={(t) => addTask({ ...t, active: true })} />
 
-      {tasks.length === 0 ? (
+      <Card>
+        <T w="extrabold" size={16}>
+          Örnek içerik
+        </T>
+        <T size={13} color={colors.muted} style={{ lineHeight: 19 }}>
+          {expired.length} görevin süresi geçmiş. Örnek havuzunda yayında olmayan {missing} görev var (tüm kategoriler, güncel tarihli etkinlikler).
+        </T>
         <Button
-          label="Örnek görevleri yükle"
+          label={expired.length || missing ? 'Örnek görevleri güncelle' : 'Her şey güncel'}
+          icon="check"
           variant="dark"
+          disabled={!expired.length && !missing}
           loading={seeding}
-          onPress={async () => {
-            setSeeding(true);
-            try {
-              await seedTasks();
-            } finally {
-              setSeeding(false);
-            }
-          }}
+          onPress={refreshSamples}
         />
-      ) : null}
+        {seedMsg ? (
+          <T w="semibold" size={13} color={colors.muted} accessibilityLiveRegion="polite">
+            {seedMsg}
+          </T>
+        ) : null}
+      </Card>
     </Screen>
   );
 }

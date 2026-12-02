@@ -1,5 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { colors, fonts } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
 /**
  * iPhone ve Android: sistemin yerel sekme çubuğu.
@@ -7,6 +7,7 @@ import { colors, fonts } from '@/theme';
  * Web sürümü `_layout.web.tsx` dosyasında (alt çubuk + bilgisayarda yan menü).
  */
 export default function TabsLayout() {
+  const colors = useColors();
   return (
     <NativeTabs
       tintColor={colors.red}
