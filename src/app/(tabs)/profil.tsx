@@ -269,6 +269,7 @@ export default function Profil() {
         })}
       </Card>
 
+      <Button label="Görev aç / açtığım görevler" icon="plus" variant="outline" onPress={() => router.push('/gorev-ac')} />
       {profile.role === 'admin' ? <Button label="Kurum paneli" icon="shield" variant="dark" onPress={() => router.push('/yonetim')} /> : null}
       <Button label="Çıkış yap" icon="logout" variant="outline" onPress={() => signOut(auth)} />
       {confirmDelete ? (

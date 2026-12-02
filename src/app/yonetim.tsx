@@ -3,11 +3,12 @@ import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/lib/auth-context';
 import { useAppData } from '@/lib/app-data';
-import { addTask, approveClaim, rejectClaim, seedTasks, usePendingClaims } from '@/lib/data';
+import { addTask, approveClaim, publishTask, rejectClaim, rejectTask, seedTasks, usePendingClaims, usePendingTasks } from '@/lib/data';
 import { formatNumber } from '@/lib/impact';
-import { CATEGORIES, CAUSES, type Category, type Cause, type Claim, type TaskMode } from '@/lib/types';
+import { categoryLabel, type Claim, type Task } from '@/lib/types';
 import { Icon } from '@/components/Icon';
-import { Button, Card, Chip, Empty, Field, Pill, Screen, T } from '@/components/ui';
+import { TaskForm } from '@/components/TaskForm';
+import { Button, Card, Empty, Field, Pill, Screen, T } from '@/components/ui';
 import { colors } from '@/theme';
 
 function PendingCard({ claim, defaultImpact }: { claim: Claim; defaultImpact: number }) {
@@ -70,105 +71,51 @@ function PendingCard({ claim, defaultImpact }: { claim: Claim; defaultImpact: nu
   );
 }
 
-function NewTaskForm() {
-  const [title, setTitle] = useState('');
-  const [org, setOrg] = useState('');
-  const [city, setCity] = useState('');
-  const [category, setCategory] = useState<Category>('egitim');
-  const [mode, setMode] = useState<TaskMode>('uzaktan');
-  const [place, setPlace] = useState('');
-  const [when, setWhen] = useState('');
-  const [cause, setCause] = useState<Cause>('Eğitim');
-  const [minutes, setMinutes] = useState('30');
-  const [impactText, setImpactText] = useState('');
-  const [impactCount, setImpactCount] = useState('');
-  const [steps, setSteps] = useState('');
+function PendingTaskCard({ task }: { task: Task }) {
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
 
-  const stepList = steps
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const valid = title.trim() && org.trim() && impactText.trim() && parseInt(impactCount, 10) > 0 && parseInt(minutes, 10) > 0 && stepList.length;
-
-  async function save() {
+  async function run(fn: () => Promise<void>) {
     setBusy(true);
-    setMsg('');
+    setError('');
     try {
-      await addTask({
-        title: title.trim(),
-        org: org.trim(),
-        city: city.trim() || (mode === 'yerinde' ? 'Belirtilmedi' : 'Uzaktan'),
-        category,
-        mode,
-        ...(mode === 'yerinde' ? { place: place.trim(), when: when.trim() } : {}),
-        cause,
-        minutes: parseInt(minutes, 10),
-        impactText: impactText.trim(),
-        impactCount: parseInt(impactCount, 10),
-        steps: stepList,
-        active: true,
-      });
-      setTitle('');
-      setImpactText('');
-      setImpactCount('');
-      setSteps('');
-      setPlace('');
-      setWhen('');
-      setMsg('Görev yayınlandı.');
+      await fn();
     } catch {
-      setMsg('Kaydedilemedi.');
-    } finally {
+      setError('İşlem başarısız. Yetkini ve bağlantını kontrol et.');
       setBusy(false);
     }
   }
 
   return (
     <Card>
-      <T w="extrabold" size={16}>
-        Yeni görev ekle
-      </T>
-      <Field label="Görev başlığı" value={title} onChangeText={setTitle} placeholder="Örn. Barınak için afiş tasarla" />
-      <Field label="Kurum" value={org} onChangeText={setOrg} />
-      <Field label="Şehir" value={city} onChangeText={setCity} />
-      <T w="semibold" size={13} color={colors.text}>
-        Görev nerede yapılacak?
-      </T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Chip label="Uzaktan (online)" active={mode === 'uzaktan'} onPress={() => setMode('uzaktan')} />
-        <Chip label="Yerinde (sahada)" active={mode === 'yerinde'} onPress={() => setMode('yerinde')} />
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Pill label={categoryLabel(task.category)} />
+        <Pill label={task.mode === 'yerinde' ? `Yerinde · ${task.city}` : 'Uzaktan'} tone="ink" />
       </View>
-      {mode === 'yerinde' ? (
-        <>
-          <Field label="Adres / buluşma noktası" value={place} onChangeText={setPlace} placeholder="Örn. Kadıköy Belediyesi önü" />
-          <Field label="Tarih ve saat" value={when} onChangeText={setWhen} placeholder="Örn. 16 Kasım Cmt, 10:00–13:00" />
-        </>
+      <T w="extrabold" size={16} style={{ lineHeight: 21 }}>
+        {task.title}
+      </T>
+      <T size={13} color={colors.muted}>
+        Açan: {task.createdByName} · {task.org}
+      </T>
+      {task.mode === 'yerinde' && (task.place || task.when) ? (
+        <T size={13} color={colors.text}>
+          {[task.place, task.when].filter(Boolean).join(' · ')}
+        </T>
       ) : null}
-      <T w="semibold" size={13} color={colors.text}>
-        Yetenek alanı
+      <T w="semibold" size={13} color={colors.text} style={{ lineHeight: 19 }}>
+        Etki: {task.impactText} ({formatNumber(task.impactCount)} kişi, {task.minutes} dk)
       </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {CATEGORIES.map((c) => (
-          <Chip key={c.id} label={c.short} active={category === c.id} onPress={() => setCategory(c.id)} />
-        ))}
-      </View>
-      <T w="semibold" size={13} color={colors.text}>
-        Etki alanı
-      </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {CAUSES.map((c) => (
-          <Chip key={c} label={c} active={cause === c} onPress={() => setCause(c)} />
-        ))}
-      </View>
-      <Field label="Süre (dakika, yerinde görevlerde toplam süre)" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
-      <Field label="Etki cümlesi" value={impactText} onChangeText={setImpactText} placeholder="Örn. 60 hayvan daha hızlı yuva bulacak" />
-      <Field label="Beklenen kişi sayısı" value={impactCount} onChangeText={setImpactCount} keyboardType="number-pad" />
-      <Field label="Adımlar (her satıra bir adım)" value={steps} onChangeText={setSteps} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
-      <Button label="Yayınla" icon="plus" disabled={!valid} loading={busy} onPress={save} />
-      {msg ? (
-        <T w="semibold" size={13} color={colors.muted}>
-          {msg}
+      {task.steps.map((st, i) => (
+        <T key={i} size={13} color={colors.text} style={{ lineHeight: 19 }}>
+          {i + 1}. {st}
+        </T>
+      ))}
+      <Button label="Yayınla" icon="check" loading={busy} onPress={() => run(() => publishTask(task.id))} />
+      <Button label="Reddet" variant="outline" disabled={busy} onPress={() => run(() => rejectTask(task.id))} />
+      {error ? (
+        <T w="semibold" size={13} color={colors.redDark}>
+          {error}
         </T>
       ) : null}
     </Card>
@@ -179,6 +126,7 @@ export default function Yonetim() {
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const pending = usePendingClaims(isAdmin);
+  const pendingTasks = usePendingTasks(isAdmin);
   const { tasks } = useAppData();
   const [seeding, setSeeding] = useState(false);
 
@@ -210,7 +158,12 @@ export default function Yonetim() {
 
       {pending.length ? pending.map((c) => <PendingCard key={c.id} claim={c} defaultImpact={tasks.find((t) => t.id === c.taskId)?.impactCount ?? 0} />) : <Empty text="Onay bekleyen teslim yok." />}
 
-      <NewTaskForm />
+      <T w="extrabold" size={20} style={{ letterSpacing: -0.4, marginTop: 8 }} accessibilityRole="header">
+        Gönüllülerin açtığı görevler ({pendingTasks.length})
+      </T>
+      {pendingTasks.length ? pendingTasks.map((t) => <PendingTaskCard key={t.id} task={t} />) : <Empty text="Onay bekleyen gönüllü görevi yok." />}
+
+      <TaskForm title="Yeni görev ekle" submitLabel="Yayınla" successText="Görev yayınlandı." onSubmit={(t) => addTask({ ...t, active: true })} />
 
       {tasks.length === 0 ? (
         <Button

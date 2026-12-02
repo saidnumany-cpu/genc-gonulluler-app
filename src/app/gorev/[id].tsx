@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth-context';
 import { useAppData } from '@/lib/app-data';
-import { claimTask, submitTask, unclaimTask } from '@/lib/data';
+import { claimTask, closeTask, submitTask, unclaimTask } from '@/lib/data';
 import { formatNumber } from '@/lib/impact';
 import { categoryLabel } from '@/lib/types';
 import { Glass, useLiquidGlass } from '@/components/Glass';
@@ -61,6 +61,7 @@ export default function GorevDetay() {
   }
 
   const status = claim?.status;
+  const isOwner = !!task.createdBy && task.createdBy === profile.uid;
   const onSite = task.mode === 'yerinde';
   const duration = task.minutes >= 120 ? `${Math.round(task.minutes / 60)} sa` : `${task.minutes} dk`;
   const canSubmit = onSite ? link.trim().length >= 3 : isUrl(link);
@@ -95,6 +96,7 @@ export default function GorevDetay() {
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pill label={categoryLabel(task.category)} tone="white" />
+            {task.createdBy ? <Pill label="Gönüllü açtı" tone="glass" /> : null}
             {isMatch(task) ? <Pill label="Yeteneğine uygun" tone="glass" /> : null}
           </View>
           <T w="extrabold" size={isDesktop ? 32 : 25} color={colors.white} style={{ letterSpacing: -0.7, lineHeight: isDesktop ? 38 : 31 }} accessibilityRole="header">
@@ -112,6 +114,7 @@ export default function GorevDetay() {
               </T>
               <T size={12} color={colors.white} style={{ opacity: 0.9 }}>
                 {task.city} · {task.cause}
+                {task.createdByName && task.createdByName !== task.org ? ` · Açan: ${task.createdByName}` : ''}
               </T>
             </View>
           </View>
@@ -184,6 +187,18 @@ export default function GorevDetay() {
             ))}
           </View>
 
+          {isOwner ? (
+            <Card>
+              <T w="extrabold" size={16}>
+                Bu görevi sen açtın
+              </T>
+              <T size={13} color={colors.muted} style={{ lineHeight: 19 }}>
+                Diğer gönüllüler bu görevi üstlenebilir. Yeterli destek bulduysan yayından kaldırabilirsin.
+              </T>
+              <Button label="Yayından kaldır" variant="outline" loading={busy} onPress={() => run(() => closeTask(task.id))} />
+            </Card>
+          ) : null}
+
           {status === 'claimed' || status === 'rejected' ? (
             <Card>
               <T w="extrabold" size={16}>
@@ -244,7 +259,7 @@ export default function GorevDetay() {
         </View>
       </ScrollView>
 
-      {!status || status === 'claimed' ? (
+      {!isOwner && (!status || status === 'claimed') ? (
         <Glass
           fallbackColor={colors.white}
           style={
