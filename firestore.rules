@@ -9,10 +9,39 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Görevler: herkes (giriş yapmış) okur, yalnızca yönetici yazar.
+    // Görevler: yayındakileri herkes okur; yönetici her şeyi yazar.
+    // Gönüllüler de görev açabilir, ama görev yönetici onaylayana kadar yayına çıkmaz.
+    function validVolunteerTask() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'org', 'city', 'category', 'cause', 'minutes', 'mode', 'place', 'when',
+          'impactText', 'impactCount', 'steps', 'active', 'createdAt', 'createdBy', 'createdByName', 'review'])
+        && d.createdBy == request.auth.uid
+        && d.active == false
+        && d.review == 'pending'
+        && d.createdAt == request.time
+        && d.title is string && d.title.size() >= 5 && d.title.size() <= 120
+        && d.org is string && d.org.size() > 0 && d.org.size() <= 80
+        && d.city is string && d.city.size() <= 60
+        && d.createdByName is string && d.createdByName.size() <= 60
+        && d.impactText is string && d.impactText.size() > 0 && d.impactText.size() <= 200
+        && d.minutes is int && d.minutes > 0 && d.minutes <= 1440
+        && d.impactCount is int && d.impactCount > 0 && d.impactCount <= 10000
+        && d.steps is list && d.steps.size() > 0 && d.steps.size() <= 12;
+    }
+    function ownsTask() {
+      return signedIn() && resource.data.get('createdBy', '') == request.auth.uid;
+    }
     match /tasks/{taskId} {
-      allow read: if signedIn();
-      allow write: if isAdmin();
+      allow read: if signedIn() && (resource.data.active == true || ownsTask() || isAdmin());
+      allow create: if isAdmin() || (signedIn() && validVolunteerTask());
+      // Sahibi yayındaki görevini yalnızca kapatabilir.
+      allow update: if isAdmin()
+        || (ownsTask()
+          && resource.data.active == true
+          && request.resource.data.active == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']));
+      // Sahibi yalnızca hiç yayınlanmamış (bekleyen ya da reddedilen) görevini silebilir.
+      allow delete: if isAdmin() || (ownsTask() && resource.data.get('review', '') in ['pending', 'rejected']);
     }
 
     // Kullanıcı profilleri: sıralama için ad ve etki herkese açık.
@@ -49,7 +78,10 @@ service cloud.firestore {
         && claimId == request.auth.uid + '_' + request.resource.data.taskId
         && request.resource.data.status == 'claimed'
         && !('impact' in request.resource.data)
-        && exists(/databases/$(database)/documents/tasks/$(request.resource.data.taskId));
+        && exists(/databases/$(database)/documents/tasks/$(request.resource.data.taskId))
+        // Yalnızca yayındaki görev üstlenilir; kimse kendi açtığı görevi üstlenemez.
+        && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.active == true
+        && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.get('createdBy', '') != request.auth.uid;
 
       // Sahibi: üstlenilmiş görevi teslim edebilir (yalnızca durum, bağlantı, tarih).
       allow update: if (signedIn() && resource.data.uid == request.auth.uid

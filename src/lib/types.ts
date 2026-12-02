@@ -161,8 +161,15 @@ export interface Task {
   impactCount: number;
   steps: string[];
   active: boolean;
+  /** Görevi bir gönüllü açtıysa onun kimliği; kurum (yönetici) görevlerinde yoktur. */
+  createdBy?: string;
+  createdByName?: string;
+  /** Gönüllü görevlerinde yönetici incelemesi: bekliyor ya da reddedildi. Yayınlanınca alan silinir. */
+  review?: TaskReview;
   createdAt?: Timestamp;
 }
+
+export type TaskReview = 'pending' | 'rejected';
 
 export type ClaimStatus = 'claimed' | 'submitted' | 'approved' | 'rejected';
 

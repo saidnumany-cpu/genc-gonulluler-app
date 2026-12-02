@@ -52,6 +52,7 @@ export function TaskCard({ task, matched, status }: { task: Task; matched: boole
         </T>
         <T size={13} color={colors.muted}>
           {task.org} · {task.city}
+          {task.createdBy ? ' · Gönüllü görevi' : ''}
         </T>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.bg, borderRadius: radius.sm, padding: 10 }}>

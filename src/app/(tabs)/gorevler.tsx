@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAppData } from '@/lib/app-data';
 import { CATEGORIES, type Category } from '@/lib/types';
 import { Icon } from '@/components/Icon';
 import { TaskCard } from '@/components/TaskCard';
-import { Chip, Empty, Grid, Screen, T } from '@/components/ui';
+import { Button, Chip, Empty, Grid, Screen, T } from '@/components/ui';
 import { useLayout } from '@/lib/use-layout';
 import { colors, fonts, radius } from '@/theme';
 
@@ -54,6 +54,14 @@ export default function Gorevler() {
           Evden yapılan kısa işlerden sahadaki etkinliklere: yeteneğine uygun her şey.
         </T>
       </View>
+
+      <Button
+        label="Görev aç: gönüllü desteği iste"
+        icon="plus"
+        variant="outline"
+        onPress={() => router.push('/gorev-ac')}
+        style={isDesktop ? { alignSelf: 'flex-start', minWidth: 300 } : undefined}
+      />
 
       <View
         style={{

@@ -64,6 +64,32 @@ export function useLeaderboard(n = 5) {
   return rows;
 }
 
+/** Kullanıcının kendi açtığı görevler (onay bekleyen, yayındaki, kapalı). */
+export function useMyTasks(uid: string | undefined) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(query(collection(db, 'tasks'), where('createdBy', '==', uid)), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Task, 'id'>) }));
+      list.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+      setTasks(list);
+    });
+  }, [uid]);
+  return tasks;
+}
+
+/** Yönetici: gönüllülerin açıp onaya gönderdiği görevler. */
+export function usePendingTasks(enabled: boolean) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(query(collection(db, 'tasks'), where('review', '==', 'pending')), (snap) =>
+      setTasks(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Task, 'id'>) }))),
+    );
+  }, [enabled]);
+  return tasks;
+}
+
 export function usePendingClaims(enabled: boolean) {
   const [claims, setClaims] = useState<Claim[]>([]);
   useEffect(() => {
@@ -157,6 +183,40 @@ export async function rejectClaim(claim: Claim) {
 
 export async function addTask(task: Omit<Task, 'id' | 'createdAt'>) {
   await addDoc(collection(db, 'tasks'), { ...task, createdAt: serverTimestamp() });
+}
+
+// ---------- Gönüllünün açtığı görevler ----------
+
+export type TaskInput = Omit<Task, 'id' | 'createdAt' | 'active' | 'createdBy' | 'createdByName' | 'review'>;
+
+/** Gönüllü görev açar; görev yönetici onaylayana kadar yayına çıkmaz. */
+export async function proposeTask(user: UserProfile, task: TaskInput) {
+  await addDoc(collection(db, 'tasks'), {
+    ...task,
+    active: false,
+    review: 'pending',
+    createdBy: user.uid,
+    createdByName: user.name,
+    createdAt: serverTimestamp(),
+  });
+}
+
+/** Gönüllü kendi görevini yayından kaldırır (yeni üstlenme olmaz). */
+export async function closeTask(taskId: string) {
+  await updateDoc(doc(db, 'tasks', taskId), { active: false });
+}
+
+/** Henüz yayınlanmamış (bekleyen/reddedilen) görevi siler. */
+export async function deleteTask(taskId: string) {
+  await deleteDoc(doc(db, 'tasks', taskId));
+}
+
+export async function publishTask(taskId: string) {
+  await updateDoc(doc(db, 'tasks', taskId), { active: true, review: deleteField() });
+}
+
+export async function rejectTask(taskId: string) {
+  await updateDoc(doc(db, 'tasks', taskId), { review: 'rejected' });
 }
 
 export async function seedTasks() {

@@ -46,6 +46,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="gorev/[id]" />
         <Stack.Screen name="yonetim" />
+        <Stack.Screen name="gorev-ac" />
       </Stack.Protected>
     </Stack>
     </AppDataProvider>
