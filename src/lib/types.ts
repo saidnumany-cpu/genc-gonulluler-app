@@ -155,6 +155,12 @@ export interface Task {
   place?: string;
   /** Yerinde görevler için tarih/saat metni, örn. "16 Kasım Cmt, 10:00". */
   when?: string;
+  /** Yerinde görevin başlangıcı (ISO, örn. "2026-12-12T10:00"); takvime eklemek için. */
+  startsAt?: string;
+  /** Son başvuru günü (YYYY-MM-DD). Geçen görevler listelerde gizlenir. */
+  deadline?: string;
+  /** Kaç gönüllü arandığı. */
+  capacity?: number;
   /** "40 kadın üreticinin ürünü pazarda görünür olacak" gibi tek cümle. */
   impactText: string;
   /** Görev tamamlanınca ulaşılması beklenen kişi sayısı. */
@@ -182,6 +188,8 @@ export interface Claim {
   org: string;
   category: Category;
   cause: Cause;
+  /** Görevin süresi (dk); gönüllülük saatini hesaplamak için üstlenirken kaydedilir. */
+  minutes?: number;
   status: ClaimStatus;
   /** Uzaktan görevlerde çalışma bağlantısı, yerinde görevlerde kısa katılım notu. */
   link?: string;

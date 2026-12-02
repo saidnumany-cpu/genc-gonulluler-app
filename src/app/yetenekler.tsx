@@ -6,9 +6,11 @@ import { useAuth } from '@/lib/auth-context';
 import { createProfile, updateSkills } from '@/lib/data';
 import { CATEGORIES, SKILL_TAGS } from '@/lib/types';
 import { Button, Chip, Screen, Squiggle, T } from '@/components/ui';
-import { colors } from '@/theme';
+import { Icon, categoryIcon } from '@/components/Icon';
+import { useColors } from '@/theme';
 
 export default function Yetenekler() {
+  const colors = useColors();
   const { user, profile } = useAuth();
   const [picked, setPicked] = useState<string[]>(profile?.skills ?? []);
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,17 @@ export default function Yetenekler() {
   }
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        <Button
+          label={picked.length ? `${picked.length} yetenekle başla` : 'En az bir yetenek seç'}
+          icon="arrow"
+          disabled={!picked.length}
+          loading={busy}
+          onPress={save}
+        />
+      }
+    >
       <View style={{ gap: 8, paddingTop: 20 }}>
         <T w="semibold" size={13} color={colors.redDark}>
           Son adım
@@ -46,9 +58,19 @@ export default function Yetenekler() {
 
       {CATEGORIES.map((c) => (
         <View key={c.id} style={{ gap: 10 }}>
-          <T w="extrabold" size={15}>
-            {c.label}
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: colors.redSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={categoryIcon[c.id]} size={15} color={colors.red} strokeWidth={2.1} />
+            </View>
+            <T w="extrabold" size={15} style={{ flex: 1 }}>
+              {c.label}
+            </T>
+            {picked.some((p) => SKILL_TAGS.find((s) => s.tag === p)?.category === c.id) ? (
+              <T w="bold" size={12} color={colors.redDark}>
+                {picked.filter((p) => SKILL_TAGS.find((s) => s.tag === p)?.category === c.id).length} seçili
+              </T>
+            ) : null}
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {SKILL_TAGS.filter((s) => s.category === c.id).map((s) => (
               <Chip key={s.tag} label={s.tag} active={picked.includes(s.tag)} onPress={() => toggle(s.tag)} dashed />
@@ -62,7 +84,6 @@ export default function Yetenekler() {
           {error}
         </T>
       ) : null}
-      <Button label={picked.length ? `${picked.length} yetenekle başla` : 'En az bir yetenek seç'} icon="arrow" disabled={!picked.length} loading={busy} onPress={save} />
       <Button label="Çıkış yap" variant="ghost" onPress={() => signOut(auth)} />
     </Screen>
   );

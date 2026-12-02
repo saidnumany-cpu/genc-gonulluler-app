@@ -5,6 +5,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getCountFromServer,
   increment,
   limit,
   onSnapshot,
@@ -143,6 +144,7 @@ export async function claimTask(user: UserProfile, task: Task) {
     org: task.org,
     category: task.category,
     cause: task.cause,
+    minutes: task.minutes,
     status: 'claimed',
     createdAt: serverTimestamp(),
   });
@@ -219,8 +221,29 @@ export async function rejectTask(taskId: string) {
   await updateDoc(doc(db, 'tasks', taskId), { review: 'rejected' });
 }
 
-export async function seedTasks() {
+/** Örnek görevlerden yayında olmayanları ekler (aynı başlıklı görev varsa atlar). Eklenen sayıyı döner. */
+export async function seedTasks(existingTitles: string[] = []) {
+  const have = new Set(existingTitles.map((t) => t.trim().toLocaleLowerCase('tr-TR')));
+  const missing = SEED_TASKS.filter((t) => !have.has(t.title.trim().toLocaleLowerCase('tr-TR')));
+  if (!missing.length) return 0;
   const batch = writeBatch(db);
-  SEED_TASKS.forEach((t) => batch.set(doc(collection(db, 'tasks')), { ...t, createdAt: serverTimestamp() }));
+  missing.forEach((t) => batch.set(doc(collection(db, 'tasks')), { ...t, createdAt: serverTimestamp() }));
   await batch.commit();
+  return missing.length;
+}
+
+/** Sıralamadaki yerin: senden daha çok kişiye ulaşan gönüllü sayısı + 1. */
+export function useMyRank(impactTotal: number | undefined, enabled: boolean) {
+  const [rank, setRank] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled || impactTotal === undefined) return;
+    let alive = true;
+    getCountFromServer(query(collection(db, 'users'), where('impactTotal', '>', impactTotal)))
+      .then((snap) => alive && setRank(snap.data().count + 1))
+      .catch(() => alive && setRank(null));
+    return () => {
+      alive = false;
+    };
+  }, [impactTotal, enabled]);
+  return rank;
 }

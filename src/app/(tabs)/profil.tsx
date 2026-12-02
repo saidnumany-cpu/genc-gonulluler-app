@@ -5,31 +5,23 @@ import { deleteUser, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/lib/auth-context';
 import { useAppData } from '@/lib/app-data';
-import { deleteAccount, updatePhoto, updateSkills, useLeaderboard } from '@/lib/data';
+import { deleteAccount, updatePhoto, updateSkills } from '@/lib/data';
 import { PhotoPermissionError, pickProfilePhoto, type PhotoSource } from '@/lib/profile-photo';
 import { Icon } from '@/components/Icon';
-import { computeBadges, formatNumber, summarize } from '@/lib/impact';
+import { computeBadges, formatNumber, levelOf, summarize } from '@/lib/impact';
+import { formatHours } from '@/lib/dates';
 import { CATEGORIES, SKILL_TAGS } from '@/lib/types';
-import { Avatar, Button, Card, Chip, HexBadge, Screen, T } from '@/components/ui';
-import { colors, radius } from '@/theme';
-
-const level = (people: number) => {
-  const steps = [
-    [0, 'Yeni Gönüllü'],
-    [10, 'Kıvılcım'],
-    [100, 'Etki Yaratıcı'],
-    [500, 'Değişim Elçisi'],
-    [2000, 'Umut Mimarı'],
-  ] as const;
-  const idx = steps.reduce((acc, [min], i) => (people >= min ? i : acc), 0);
-  return `Seviye ${idx + 1} · ${steps[idx][1]}`;
-};
+import { Avatar, Button, Card, Chip, HexBadge, ProgressBar, Row, Screen, Segmented, T } from '@/components/ui';
+import { useLayout } from '@/lib/use-layout';
+import { radius, useTheme } from '@/theme';
 
 export default function Profil() {
+  const { colors, preference, setPreference } = useTheme();
+  const { isDesktop } = useLayout();
   const { profile } = useAuth();
-  const { claims } = useAppData();
-  const leaders = useLeaderboard(5);
-  const s = summarize(claims);
+  const { claims, tasks, unreadCount } = useAppData();
+  const s = summarize(claims, undefined, tasks);
+  const lvl = levelOf(s.people);
   const badges = computeBadges(claims);
   const [skills, setSkills] = useState<string[]>(profile?.skills ?? []);
   const [saveError, setSaveError] = useState('');
@@ -161,16 +153,24 @@ export default function Profil() {
         </T>
         <View style={{ backgroundColor: colors.redSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill }}>
           <T w="bold" size={12} color={colors.redDark}>
-            {level(s.people)}
+            Seviye {lvl.number} · {lvl.name}
           </T>
         </View>
+        {lvl.nextName ? (
+          <View style={{ width: '100%', maxWidth: 320, gap: 6, marginTop: 2 }}>
+            <ProgressBar progress={lvl.progress} height={6} />
+            <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>
+              {lvl.nextName} seviyesine {formatNumber(lvl.toNext)} kişi kaldı
+            </T>
+          </View>
+        ) : null}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[
           [formatNumber(s.people), 'Dokunulan hayat'],
+          [formatHours(s.minutes), 'Gönüllülük saati'],
           [String(s.tasks), 'Mikro görev'],
-          [String(s.orgs), 'Kurum'],
         ].map(([value, label]) => (
           <View key={label} style={{ flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 2 }}>
             <T w="extrabold" size={20}>
@@ -229,11 +229,14 @@ export default function Profil() {
         <T w="extrabold" size={16} accessibilityRole="header">
           Rozet koleksiyonu
         </T>
+        <T size={13} color={colors.muted} style={{ marginTop: -6 }}>
+          {badges.filter((b) => b.earned).length} / {badges.length} rozet kazanıldı
+        </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
           {badges.map((b) => (
             <View
               key={b.id}
-              style={{ width: '25%', alignItems: 'center', gap: 6 }}
+              style={{ width: isDesktop ? '16.66%' : '25%', alignItems: 'center', gap: 6 }}
               accessible
               accessibilityLabel={`${b.name}: ${b.earned ? 'kazanıldı' : `kilitli, ${b.hint}`}`}
             >
@@ -246,31 +249,30 @@ export default function Profil() {
         </View>
       </View>
 
-      <Card style={{ gap: 6 }}>
-        <T w="extrabold" size={16} style={{ marginBottom: 6 }}>
-          Etki sıralaması
-        </T>
-        {leaders.map((u, i) => {
-          const me = u.uid === profile.uid;
-          return (
-            <View key={u.uid} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, backgroundColor: me ? colors.redSoft : 'transparent' }}>
-              <T w="extrabold" size={13} color={colors.muted} style={{ width: 18 }}>
-                {i + 1}
-              </T>
-              <Avatar name={u.name} size={32} photo={u.photo} />
-              <T w="bold" size={14} style={{ flex: 1 }} numberOfLines={1}>
-                {me ? 'Sen' : u.name}
-              </T>
-              <T w="extrabold" size={13}>
-                {formatNumber(u.impactTotal ?? 0)} kişi
-              </T>
-            </View>
-          );
-        })}
+      <Card style={{ gap: 0, paddingVertical: 8 }}>
+        <Row icon="bell" title="Bildirimler" sub={unreadCount ? `${unreadCount} yeni bildirim` : 'Onaylar, hatırlatmalar ve yeni görevler'} onPress={() => router.push('/bildirimler')} />
+        <Row icon="award" title="Gönüllülük belgesi" sub="Saatlerini ve görevlerini PDF olarak al" onPress={() => router.push('/belge')} />
+        <Row icon="share" title="Paylaşım kartı" sub="Etkini hikâyende paylaş" onPress={() => router.push('/paylas')} />
+        <Row icon="building" title="Kurumlar" sub="Destek verdiğin ve bekleyen kurumlar" onPress={() => router.push('/kurumlar')} />
+        <Row icon="plus" title="Görev aç" sub="Kendi topluluğun için gönüllü desteği iste" onPress={() => router.push('/gorev-ac')} />
+        {profile.role === 'admin' ? <Row icon="shield" title="Kurum paneli" sub="Teslimleri onayla, görev yayınla" onPress={() => router.push('/yonetim')} /> : null}
       </Card>
 
-      <Button label="Görev aç / açtığım görevler" icon="plus" variant="outline" onPress={() => router.push('/gorev-ac')} />
-      {profile.role === 'admin' ? <Button label="Kurum paneli" icon="shield" variant="dark" onPress={() => router.push('/yonetim')} /> : null}
+      <Card>
+        <T w="extrabold" size={16}>
+          Görünüm
+        </T>
+        <Segmented
+          options={[
+            ['system', 'Sistem', 'monitor'],
+            ['light', 'Açık', 'sun'],
+            ['dark', 'Koyu', 'moon'],
+          ]}
+          value={preference}
+          onChange={setPreference}
+        />
+      </Card>
+
       <Button label="Çıkış yap" icon="logout" variant="outline" onPress={() => signOut(auth)} />
       {confirmDelete ? (
         <Card style={{ borderColor: colors.red }}>

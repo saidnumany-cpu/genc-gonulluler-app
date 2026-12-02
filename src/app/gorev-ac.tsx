@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/lib/auth-context';
 import { closeTask, deleteTask, proposeTask, useMyTasks } from '@/lib/data';
 import { formatNumber } from '@/lib/impact';
 import { categoryLabel, type Task } from '@/lib/types';
-import { Icon } from '@/components/Icon';
 import { TaskForm } from '@/components/TaskForm';
-import { Button, Card, Empty, Pill, Screen, T } from '@/components/ui';
-import { colors } from '@/theme';
+import { BackButton, Button, Card, Empty, Pill, Screen, T } from '@/components/ui';
+import { useColors } from '@/theme';
 
 const stateOf = (t: Task) =>
   t.review === 'pending' ? 'Onay bekliyor' : t.review === 'rejected' ? 'Reddedildi' : t.active ? 'Yayında' : 'Kapatıldı';
 
 function MyTaskCard({ task }: { task: Task }) {
+  const colors = useColors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const state = stateOf(task);
@@ -64,20 +64,14 @@ function MyTaskCard({ task }: { task: Task }) {
 }
 
 export default function GorevAc() {
+  const colors = useColors();
   const { profile } = useAuth();
   const mine = useMyTasks(profile?.uid);
   if (!profile) return null;
 
   return (
     <Screen>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/gorevler'))}
-        accessibilityRole="button"
-        accessibilityLabel="Geri"
-        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Icon name="back" size={20} color={colors.ink} strokeWidth={2.2} />
-      </Pressable>
+      <BackButton fallback="/gorevler" />
       <View style={{ gap: 4 }}>
         <T w="semibold" size={13} color={colors.redDark}>
           Gönüllü görevi

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { useTheme } from '@/theme';
 
 /** iOS 26+ ile derlenmiş uygulamada Liquid Glass gerçekten çizilebiliyor mu? */
 const GLASS_SUPPORTED = (() => {
@@ -35,7 +36,7 @@ export function Glass({
   fallbackColor,
   variant = 'regular',
   interactive,
-  colorScheme = 'light',
+  colorScheme,
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -46,13 +47,14 @@ export function Glass({
   colorScheme?: 'light' | 'dark' | 'auto';
 }) {
   const glass = useLiquidGlass();
+  const { scheme } = useTheme();
   if (!glass) return <View style={[{ backgroundColor: fallbackColor }, style]}>{children}</View>;
   return (
     <GlassView
       glassEffectStyle={variant}
       tintColor={tint}
       isInteractive={interactive}
-      colorScheme={colorScheme}
+      colorScheme={colorScheme ?? scheme}
       style={[{ overflow: 'hidden' }, style]}
     >
       {children}
