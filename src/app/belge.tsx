@@ -8,6 +8,7 @@ import { formatDuration, formatHours } from '@/lib/dates';
 import { formatNumber } from '@/lib/impact';
 import { BackButton, Button, Empty, PageTitle, Screen, T } from '@/components/ui';
 import { useColors } from '@/theme';
+import { BrandMark } from '@/components/BrandMark';
 
 /** Belge önizlemesi her zaman "kâğıt" görünümünde (açık renk) kalır. */
 const paper = { bg: '#FFFFFF', ink: '#16161A', muted: '#5F6068', line: '#ECEAE8', red: '#D7192B' };
@@ -71,9 +72,7 @@ export default function Belge() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: paper.red, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="extrabold" size={12} color="#FFFFFF">
-                  GG
-                </T>
+                <BrandMark size={18} color="#FFFFFF" />
               </View>
               <T w="extrabold" size={12} color={paper.ink} style={{ lineHeight: 14 }}>
                 Genç{'\n'}Gönüllüler

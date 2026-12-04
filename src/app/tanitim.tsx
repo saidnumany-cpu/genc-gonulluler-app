@@ -5,6 +5,7 @@ import { useIntro } from '@/lib/intro';
 import { Icon, type IconName } from '@/components/Icon';
 import { Button, HexBadge, Ring, T } from '@/components/ui';
 import { radius, useColors } from '@/theme';
+import { BrandMark } from '@/components/BrandMark';
 
 function Bubble({ label, icon, style }: { label: string; icon: IconName; style: object }) {
   const colors = useColors();
@@ -170,9 +171,7 @@ export default function Tanitim() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, height: 44 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-            <T w="extrabold" size={12} color="#FFFFFF">
-              GG
-            </T>
+            <BrandMark size={18} color="#FFFFFF" />
           </View>
           <T w="extrabold" size={14}>
             Genç Gönüllüler

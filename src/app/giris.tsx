@@ -11,6 +11,7 @@ import { createProfile } from '@/lib/data';
 import { Button, Field, Screen, Squiggle, T } from '@/components/ui';
 import { useColors } from '@/theme';
 import { useLayout } from '@/lib/use-layout';
+import { BrandMark } from '@/components/BrandMark';
 
 const errorText = (code: string) =>
   ({
@@ -125,9 +126,7 @@ export default function Giris() {
           <View style={{ position: 'absolute', right: -90, top: -50, width: 380, height: 380, borderRadius: 190, borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <T w="extrabold" size={19} color={colors.red}>
-                GG
-              </T>
+              <BrandMark size={26} color={colors.red} />
             </View>
             <T w="extrabold" size={20} color={colors.white} style={{ lineHeight: 22 }}>
               Genç{'\n'}Gönüllüler
@@ -168,9 +167,7 @@ export default function Giris() {
         <View style={{ gap: 18, paddingTop: 28 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-              <T w="extrabold" size={18} color={colors.white}>
-                GG
-              </T>
+              <BrandMark size={24} color={colors.white} />
             </View>
             <T w="extrabold" size={20} style={{ lineHeight: 22 }}>
               Genç{'\n'}Gönüllüler
