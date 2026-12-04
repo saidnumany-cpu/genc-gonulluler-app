@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { claimMinutes, formatNumber } from './impact';
 import { formatDuration, formatHours } from './dates';
 import type { Claim, Task } from './types';
+import { brandMarkSvg } from '@/components/BrandMark';
 
 export interface CertificateData {
   name: string;
@@ -70,7 +71,7 @@ export function certificateHtml({ name, claims, tasks, code }: CertificateData &
   .note { margin-top: 6mm; font-size: 10px; color: #8A8A90; line-height: 1.5; }
 </style></head><body><div class="page"><div class="frame"></div>
   <div class="head">
-    <div class="logo"><div class="mark">GG</div>Genç<br/>Gönüllüler</div>
+    <div class="logo"><div class="mark">${brandMarkSvg(22)}</div>Genç<br/>Gönüllüler</div>
     <div class="code">Doğrulama kodu<br/><b style="color:#16161A;font-size:13px">${code}</b><br/>${dateTR(new Date())}</div>
   </div>
   <h1>GÖNÜLLÜLÜK BELGESİ</h1>

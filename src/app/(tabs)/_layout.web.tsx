@@ -9,6 +9,7 @@ import type { Palette } from '@/theme';
 import { useAuth } from '@/lib/auth-context';
 import { useLayout } from '@/lib/use-layout';
 import { fonts, radius, useColors } from '@/theme';
+import { BrandMark } from '@/components/BrandMark';
 
 const ICONS: Record<string, IconName> = { index: 'home', gorevler: 'tasks', etki: 'heart', profil: 'user', onizleme: 'eye' };
 
@@ -47,9 +48,7 @@ function Sidebar({ state, descriptors, navigateToTab }: SidebarProps) {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-          <T w="extrabold" size={16} color={colors.white}>
-            GG
-          </T>
+          <BrandMark size={22} color={colors.white} />
         </View>
         <T w="extrabold" size={16} style={{ lineHeight: 19 }}>
           Genç{'\n'}Gönüllüler

@@ -9,6 +9,7 @@ import { computeBadges, formatNumber, summarize } from '@/lib/impact';
 import { Icon } from '@/components/Icon';
 import { BackButton, Button, Chip, PageTitle, Screen, T } from '@/components/ui';
 import { useColors } from '@/theme';
+import { BrandMark } from '@/components/BrandMark';
 
 type Style = 'kirmizi' | 'gece' | 'kagit';
 const STYLES: Record<Style, { label: string; bg: string; fg: string; sub: string; accent: string; dot: string }> = {
@@ -93,9 +94,7 @@ export default function Paylas() {
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: style === 'kirmizi' ? '#FFFFFF' : '#D7192B', alignItems: 'center', justifyContent: 'center' }}>
-              <T w="extrabold" size={13} color={style === 'kirmizi' ? '#D7192B' : '#FFFFFF'}>
-                GG
-              </T>
+              <BrandMark size={19} color={style === 'kirmizi' ? '#D7192B' : '#FFFFFF'} />
             </View>
             <T w="extrabold" size={13} color={st.fg} style={{ lineHeight: 15 }}>
               Genç{'\n'}Gönüllüler

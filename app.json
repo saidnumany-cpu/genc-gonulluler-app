@@ -20,7 +20,7 @@
       "package": "com.gencgonulluler.app",
       "adaptiveIcon": {
         "backgroundColor": "#D7192B",
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/adaptive-icon.png"
       }
     },
     "web": {
