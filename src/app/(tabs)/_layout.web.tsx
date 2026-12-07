@@ -11,12 +11,12 @@ import { useLayout } from '@/lib/use-layout';
 import { fonts, radius, useColors } from '@/theme';
 import { BrandMark } from '@/components/BrandMark';
 
-const ICONS: Record<string, IconName> = { index: 'home', gorevler: 'tasks', etki: 'heart', profil: 'user', onizleme: 'eye' };
+const ICONS: Record<string, IconName> = { index: 'home', gorevler: 'tasks', etki: 'heart', profil: 'user' };
 
 const tab = (colors: Palette, title: string, icon: IconName) => ({
   title,
   tabBarIcon: ({ focused }: { focused: boolean }) => (
-    <Icon name={icon} size={22} color={focused ? colors.red : colors.muted} filled={focused && icon !== 'tasks' && icon !== 'eye'} strokeWidth={focused ? 2.1 : 1.8} />
+    <Icon name={icon} size={22} color={focused ? colors.red : colors.muted} filled={focused && icon !== 'tasks'} strokeWidth={focused ? 2.1 : 1.8} />
   ),
 });
 
@@ -78,7 +78,7 @@ function Sidebar({ state, descriptors, navigateToTab }: SidebarProps) {
                 };
               }}
             >
-              <Icon name={icon} size={20} color={focused ? colors.red : colors.muted} filled={focused && icon !== 'tasks' && icon !== 'eye'} strokeWidth={focused ? 2.1 : 1.8} />
+              <Icon name={icon} size={20} color={focused ? colors.red : colors.muted} filled={focused && icon !== 'tasks'} strokeWidth={focused ? 2.1 : 1.8} />
               <T w={focused ? 'extrabold' : 'semibold'} size={15} color={focused ? colors.redDark : colors.text}>
                 {descriptors[route.key]?.options.title ?? route.name}
               </T>
@@ -163,7 +163,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="gorevler" options={tab(colors, 'Görevler', 'tasks')} />
       <Tabs.Screen name="etki" options={tab(colors, 'Etkim', 'heart')} />
       <Tabs.Screen name="profil" options={tab(colors, 'Profil', 'user')} />
-      <Tabs.Screen name="onizleme" options={tab(colors, 'Önizleme', 'eye')} />
     </Tabs>
   );
 }
